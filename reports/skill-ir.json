@@ -1,0 +1,165 @@
+{
+  "schema_version": "2.0.0-qiaomu-lite",
+  "generated_at": "2026-07-20",
+  "package": {
+    "name": "qiaomu-wx-video",
+    "version": "0.1.0",
+    "owner": "向阳乔木",
+    "maturity_tier": "governed",
+    "lifecycle_stage": "production-candidate",
+    "upstream_inspiration": "https://github.com/ltaoo/wx_channels_download"
+  },
+  "intent": {
+    "description": "Qiaomu skill and workflow for downloading a WeChat Channels / 视频号 video or generated live replay when the user provides a weixin.qq.com/sph share link. Use when asked to 下载、保存、解析或提取视频号视频/回放. Prefer no-install public link resolution, then use a verified, on-demand local wx_channels_download backend only when required. Protect the user's login state, root certificate, system proxy, existing VPN/proxy, and downloaded files; restore network settings on every exit path.\n",
+    "job_to_be_done": "Download an accessible WeChat Channels video or generated replay from one user-provided share link while preserving network state.",
+    "target_users": [
+      "public skill installer",
+      "macOS WeChat user"
+    ],
+    "inputs": [
+      "one https://weixin.qq.com/sph/... share URL",
+      "optional quality and output directory"
+    ],
+    "outputs": [
+      "verified local video file",
+      "download metadata",
+      "proxy restoration status"
+    ],
+    "exclusions": [
+      "access-control bypass",
+      "credential extraction",
+      "account scraping",
+      "silent root certificate installation",
+      "silent proxy mutation"
+    ],
+    "qiaomu_defaults": {
+      "copyright": "Copyright (c) 向阳乔木",
+      "x": "https://x.com/vista8",
+      "github": "https://github.com/joeseesun/"
+    }
+  },
+  "triggers": {
+    "should_trigger": [
+      "下载这个视频号 https://weixin.qq.com/sph/EXAMPLE123",
+      "把这个视频号直播回放保存下来",
+      "解析并下载这个 weixin.qq.com/sph 分享链接，最高画质",
+      "Download this WeChat Channels video from the share link"
+    ],
+    "should_not_trigger": [
+      "总结这个视频号讲了什么，不要下载",
+      "下载这个 YouTube 视频",
+      "批量爬取这个视频号账号所有作品",
+      "帮我下载哔哩哔哩视频"
+    ],
+    "near_neighbor": [
+      "解释一下视频号分享链接是什么",
+      "打开这个微信文章链接",
+      "修复普通网页的视频播放器"
+    ]
+  },
+  "workflow": {
+    "router_rules": [
+      "触发：用户提供 `https://weixin.qq.com/sph/...` 并要求下载、保存、解析视频或直播回放。",
+      "也触发：用户只说“下载这个视频号”并在同一轮或当前上下文已有分享链接。",
+      "不触发：普通网页视频、用户只要内容总结、用户未授权访问的私密内容、批量爬取账号作品。",
+      "只处理用户有权访问和保存的内容；不绕过登录、付费、地域、权限或访问控制。",
+      "不上传微信 Cookie、登录态、抓包内容或视频到第三方服务。"
+    ],
+    "compact_workflow": [
+      "从用户输入提取唯一的 `weixin.qq.com/sph/` HTTPS 链接；运行 `python3 scripts/preflight.py --url '<URL>'`。",
+      "先走无安装路径：使用上游作者公开的分享链接解析页 `https://sph.litao.workers.dev/`。只有用户接受该链接会发送给第三方解析服务时才提交；拿到媒体地址后直接下载并验证。",
+      "公开解析失败、返回非媒体数据，或内容是生成回放时，切换到本地路径。先检查本机是否已有 `wx_video_download`，不要重复安装。",
+      "缺少后端时，说明将从 `ltaoo/wx_channels_download` 官方 Release 下载固定版本、校验 SHA-256、只解压到用户级数据目录；取得联网和写入授权后运行 `python3 scripts/install_backend.py`。禁止从镜像或未知附件下载。",
+      "启动前记录系统 HTTP/HTTPS/SOCKS 代理和相关进程；检测 Shadowrocket、Clash、Surge 等冲突。不要擅自关闭用户的代理应用。",
+      "首次运行若要安装根证书或修改系统代理，必须单独说明影响并取得明确同意。保持终端进程运行，确认 API 与代理端口确实监听后再让微信页面刷新。",
+      "通过已注入的微信视频号页面获取 feed；等待视频开始播放后发起下载。优先最高可用清晰度，除非用户另有要求。",
+      "验证输出文件存在、非零、容器可读且包含视频流；报告绝对路径、标题、清晰度和大小。",
+      "无论成功、失败、中断，都停止本次启动的后端，并恢复启动前代理快照。恢复后实际检查联网和代理状态。"
+    ],
+    "gate_ladder": [
+      "输入门：链接格式和域名有效。",
+      "信任门：第三方解析、下载上游二进制、根证书、代理变更分别授权。",
+      "运行门：下载包哈希匹配，API/代理端口监听，微信页面可播放。",
+      "输出门：文件可读、有视频流、大小合理。",
+      "恢复门：代理恢复到快照，临时进程已停止。"
+    ],
+    "output_contract": [
+      "成功：返回本地视频绝对路径、文件大小、媒体时长/分辨率（可检测时）、所用路径（在线解析或本地捕获）。",
+      "失败：返回具体失败阶段、证据和最小下一步；不得只说“微信不允许”。",
+      "任何结果：说明代理是否已恢复、是否留下根证书和后端文件，以及如何卸载。"
+    ]
+  },
+  "resources": {
+    "references": [
+      "references/security.md",
+      "references/workflow.md"
+    ],
+    "scripts": [
+      "scripts/install_backend.py",
+      "scripts/preflight.py",
+      "scripts/trigger_eval.py",
+      "scripts/validate_skill.py"
+    ],
+    "evals": [
+      "evals/output/cases.json",
+      "evals/trigger_cases.json"
+    ],
+    "reports": [
+      "reports/output_quality_scorecard.md",
+      "reports/skill-ir.json",
+      "reports/trigger-eval.json",
+      "reports/trust-report.md"
+    ]
+  },
+  "portability": {
+    "canonical_format": "agent-skills",
+    "adapter_targets": [
+      "openai",
+      "claude",
+      "generic",
+      "agent-skills-compatible"
+    ],
+    "activation": {
+      "mode": "automatic-or-manual",
+      "paths": []
+    },
+    "execution": {
+      "context": "local-machine",
+      "shell": "python3 plus platform shell"
+    },
+    "trust": {
+      "source_tier": "official-upstream-release-with-pinned-sha256",
+      "remote_inline_execution": "forbid",
+      "remote_parser": "opt-in-per-user",
+      "generated_public_claims": "evidence-bound"
+    },
+    "permissions": {
+      "network": "share-link resolution, official GitHub release download, media download",
+      "file_write": "user-selected output plus scoped user-data backend directory",
+      "subprocess": "verified backend and read-only diagnostic commands",
+      "interactive": "required for root certificate and system proxy authorization"
+    },
+    "degradation": {
+      "no_network": "cannot resolve or download media",
+      "no_admin_consent": "online resolver only; optional lossy screen-recording guidance",
+      "no_wechat_login": "public resolver only",
+      "unsupported_platform": "instructions only; missing evidence"
+    }
+  },
+  "gates": {
+    "governed": [
+      "valid WeChat Channels share URL",
+      "separate consent for third-party parser",
+      "pinned SHA-256 before backend extraction",
+      "separate consent for root certificate and proxy mutation",
+      "downloaded media verification",
+      "proxy rollback verification"
+    ]
+  },
+  "evidence_boundary": {
+    "generated_reports_are_evidence": true,
+    "planned_work_is_evidence": false,
+    "missing_external_or_human_evidence_label": "missing evidence",
+    "public_claim_policy": "claim only what local validation, install proof, human review, or provider-backed evidence actually supports"
+  }
+}

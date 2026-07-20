@@ -1,0 +1,44 @@
+interface:
+  display_name: "乔木视频号下载"
+  short_description: "只需分享链接，下载视频号普通视频或回放"
+  default_prompt: "Use $qiaomu-wx-video to download the WeChat Channels video or generated replay from the share link I provide. Prefer the consented no-install path, use a verified local backend only when needed, and always restore my original proxy state."
+  examples:
+    - "下载这个视频号 https://weixin.qq.com/sph/xxxx"
+    - "保存这个视频号直播回放，最高画质"
+    - "不用第三方在线解析，在本地下载这个视频号链接"
+compatibility:
+  canonical_format: "agent-skills"
+  adapter_targets:
+    - "openai"
+    - "claude"
+    - "generic"
+    - "agent-skills-compatible"
+  activation:
+    mode: "automatic-or-manual"
+    paths: []
+  execution:
+    context: "local-machine"
+    shell: "python3 plus platform shell"
+  trust:
+    source_tier: "official-upstream-release-with-pinned-sha256"
+    remote_inline_execution: "forbid"
+    remote_parser: "opt-in-per-user"
+    generated_public_claims: "evidence-bound"
+  permissions:
+    network: "share-link resolution, official GitHub release download, media download"
+    file_write: "user-selected output plus scoped user-data backend directory"
+    subprocess: "verified backend and read-only diagnostic commands"
+    interactive: "required for root certificate and system proxy authorization"
+  degradation:
+    no_network: "cannot resolve or download media"
+    no_admin_consent: "online resolver only; optional lossy screen-recording guidance"
+    no_wechat_login: "public resolver only"
+    unsupported_platform: "instructions only; missing evidence"
+gates:
+  governed:
+    - "valid WeChat Channels share URL"
+    - "separate consent for third-party parser"
+    - "pinned SHA-256 before backend extraction"
+    - "separate consent for root certificate and proxy mutation"
+    - "downloaded media verification"
+    - "proxy rollback verification"

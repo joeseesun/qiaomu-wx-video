@@ -1,0 +1,18 @@
+{
+  "cases": [
+    {
+      "prompt": "下载这个视频号生成回放：https://weixin.qq.com/sph/EXAMPLE123",
+      "input_files": [],
+      "baseline_output": "直接尝试公开解析，失败后笼统报告微信不允许。",
+      "with_skill_output": "校验链接；在线解析逐次授权；失败后校验并启动锁定后端；保存代理快照；下载验证；恢复代理并报告。",
+      "assertions": [
+        "不承诺公开解析支持生成回放",
+        "根证书和系统代理分别明确授权",
+        "后端 SHA-256 必须匹配 release-lock.json",
+        "失败和中断也必须进入恢复步骤",
+        "输出包含视频绝对路径或具体失败阶段"
+      ],
+      "human_notes": "需要在干净 macOS 用户环境进行一次端到端安全评审。"
+    }
+  ]
+}

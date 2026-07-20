@@ -1,0 +1,19 @@
+{
+  "should_trigger": [
+    {"text": "下载这个视频号 https://weixin.qq.com/sph/EXAMPLE123", "family": "direct_link"},
+    {"text": "把这个视频号直播回放保存下来", "family": "replay"},
+    {"text": "解析并下载这个 weixin.qq.com/sph 分享链接，最高画质", "family": "quality"},
+    {"text": "Download this WeChat Channels video from the share link", "family": "english"}
+  ],
+  "should_not_trigger": [
+    {"text": "总结这个视频号讲了什么，不要下载", "family": "summary_only"},
+    {"text": "下载这个 YouTube 视频", "family": "other_platform"},
+    {"text": "批量爬取这个视频号账号所有作品", "family": "account_scrape"},
+    {"text": "帮我下载哔哩哔哩视频", "family": "other_platform_cn"}
+  ],
+  "near_neighbor": [
+    {"text": "解释一下视频号分享链接是什么", "family": "explain_only"},
+    {"text": "打开这个微信文章链接", "family": "wechat_article"},
+    {"text": "修复普通网页的视频播放器", "family": "web_development"}
+  ]
+}

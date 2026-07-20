@@ -11,7 +11,7 @@
     "job_to_be_done": "Download an accessible WeChat Channels video or generated replay from one user-provided share link while preserving network state.",
     "target_users": ["public skill installer", "macOS WeChat user"],
     "inputs": ["one https://weixin.qq.com/sph/... share URL", "optional quality and output directory"],
-    "outputs": ["verified local video file", "download metadata", "proxy restoration status"],
+    "outputs": ["one or two verified local video files when distinct codecs are available", "download metadata", "proxy restoration status"],
     "exclusions": ["access-control bypass", "credential extraction", "account scraping", "silent root certificate installation", "silent proxy mutation"]
   },
   "qiaomu_defaults": {

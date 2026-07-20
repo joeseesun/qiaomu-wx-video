@@ -1,7 +1,7 @@
 interface:
   display_name: "乔木视频号下载"
   short_description: "只需分享链接，下载视频号普通视频或回放"
-  default_prompt: "Use $qiaomu-wx-video to download the WeChat Channels video or generated replay from the share link I provide. Prefer the consented no-install path, use a verified local backend only when needed, and always restore my original proxy state."
+  default_prompt: "Use $qiaomu-wx-video to download the WeChat Channels video or generated replay from the share link I provide. Prefer the consented no-install path, save both H.264 and H.265 when distinct versions are available unless I ask for one, use a verified local backend only when needed, and always restore my original proxy state."
   examples:
     - "下载这个视频号 https://weixin.qq.com/sph/xxxx"
     - "保存这个视频号直播回放，最高画质"

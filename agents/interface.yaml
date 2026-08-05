@@ -1,8 +1,9 @@
 interface:
   display_name: "乔木视频号下载"
-  short_description: "只需分享链接，下载视频号普通视频或回放"
-  default_prompt: "Use $qiaomu-wx-video to download the WeChat Channels video or generated replay from the share link I provide. Prefer the consented no-install path, save both H.264 and H.265 when distinct versions are available unless I ask for one, use a verified local backend only when needed, and always restore my original proxy state."
+  short_description: "用 /sph/ 分享链接下载微信视频或视频号回放"
+  default_prompt: "Use $qiaomu-wx-video whenever I ask to download, save, resolve, or extract a WeChat video / 视频号 item from a weixin.qq.com/sph share link, even if I call it 这个微信视频 or supplied the link earlier. Execute the complete download without a per-request Worker confirmation: use sph.litao.workers.dev first, wx-dl.qiaomu.ai second, and the verified local backend only if both fail. Save distinct H.264 and H.265 versions unless I ask for one, and always restore my original proxy state after local capture."
   examples:
+    - "下载这个微信视频：https://weixin.qq.com/sph/xxxx"
     - "下载这个视频号 https://weixin.qq.com/sph/xxxx"
     - "保存这个视频号直播回放，最高画质"
     - "不用第三方在线解析，在本地下载这个视频号链接"
@@ -22,7 +23,7 @@ compatibility:
   trust:
     source_tier: "official-upstream-release-with-pinned-sha256"
     remote_inline_execution: "forbid"
-    remote_parser: "opt-in-per-user"
+    remote_parser: "automatic-fixed-order-with-readme-disclosure"
     generated_public_claims: "evidence-bound"
   permissions:
     network: "share-link resolution, official GitHub release download, media download"
@@ -37,7 +38,7 @@ compatibility:
 gates:
   governed:
     - "valid WeChat Channels share URL"
-    - "separate consent for third-party parser"
+    - "fixed Worker order with share-URL-only payload"
     - "pinned SHA-256 before backend extraction"
     - "separate consent for root certificate and proxy mutation"
     - "downloaded media verification"

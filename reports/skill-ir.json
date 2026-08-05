@@ -1,16 +1,16 @@
 {
   "schema_version": "2.0.0-qiaomu-lite",
-  "generated_at": "2026-07-20",
+  "generated_at": "2026-08-05",
   "package": {
     "name": "qiaomu-wx-video",
-    "version": "0.1.0",
+    "version": "0.2.1",
     "owner": "向阳乔木",
     "maturity_tier": "governed",
     "lifecycle_stage": "production-candidate",
     "upstream_inspiration": "https://github.com/ltaoo/wx_channels_download"
   },
   "intent": {
-    "description": "Qiaomu skill and workflow for downloading a WeChat Channels / 视频号 video or generated live replay when the user provides a weixin.qq.com/sph share link. Use when asked to 下载、保存、解析或提取视频号视频/回放. Prefer no-install public link resolution, then use a verified, on-demand local wx_channels_download backend only when required. Protect the user's login state, root certificate, system proxy, existing VPN/proxy, and downloaded files; restore network settings on every exit path.\n",
+    "description": "Download WeChat Channels videos from https://weixin.qq.com/sph/... links. MUST use this skill whenever a request combines an /sph/ link (including one earlier in context) with 下载、保存、解析、提取、download, save, or extract, including ‘这个微信视频’ or ‘视频号’. Run its online downloader before curl, browser, yt-dlp, or page-source parsing; use the governed local backend only after both fixed Workers fail. Do not use for articles, summaries, other sites, access-control bypass, or bulk scraping.",
     "job_to_be_done": "Download an accessible WeChat Channels video or generated replay from one user-provided share link while preserving network state.",
     "target_users": [
       "public skill installer",
@@ -21,7 +21,7 @@
       "optional quality and output directory"
     ],
     "outputs": [
-      "verified local video file",
+      "one or two verified local video files when distinct codecs are available",
       "download metadata",
       "proxy restoration status"
     ],
@@ -40,8 +40,10 @@
   },
   "triggers": {
     "should_trigger": [
+      "下载这个微信视频：https://weixin.qq.com/sph/EXAMPLE123",
       "下载这个视频号 https://weixin.qq.com/sph/EXAMPLE123",
       "把这个视频号直播回放保存下来",
+      "把刚才那个微信视频保存下来",
       "解析并下载这个 weixin.qq.com/sph 分享链接，最高画质",
       "Download this WeChat Channels video from the share link"
     ],
@@ -53,48 +55,52 @@
     ],
     "near_neighbor": [
       "解释一下视频号分享链接是什么",
+      "下载这篇微信文章",
       "打开这个微信文章链接",
       "修复普通网页的视频播放器"
     ]
   },
   "workflow": {
     "router_rules": [
-      "触发：用户提供 `https://weixin.qq.com/sph/...` 并要求下载、保存、解析视频或直播回放。",
+      "必须触发：用户提供 `https://weixin.qq.com/sph/...` 并要求下载、保存、解析或提取；“微信视频”“这个微信视频”均视为“视频号视频”的口语别名。",
       "也触发：用户只说“下载这个视频号”并在同一轮或当前上下文已有分享链接。",
+      "路由优先级：命中上述条件后先执行本 skill 的预检与授权流程，不先用通用浏览器、`curl` 或页面源码猜媒体接口。",
       "不触发：普通网页视频、用户只要内容总结、用户未授权访问的私密内容、批量爬取账号作品。",
       "只处理用户有权访问和保存的内容；不绕过登录、付费、地域、权限或访问控制。",
       "不上传微信 Cookie、登录态、抓包内容或视频到第三方服务。"
     ],
     "compact_workflow": [
-      "从用户输入提取唯一的 `weixin.qq.com/sph/` HTTPS 链接；运行 `python3 scripts/preflight.py --url '<URL>'`。",
-      "先走无安装路径：使用上游作者公开的分享链接解析页 `https://sph.litao.workers.dev/`。只有用户接受该链接会发送给第三方解析服务时才提交；拿到媒体地址后直接下载并验证。",
-      "公开解析失败、返回非媒体数据，或内容是生成回放时，切换到本地路径。先检查本机是否已有 `wx_video_download`，不要重复安装。",
-      "缺少后端时，说明将从 `ltaoo/wx_channels_download` 官方 Release 下载固定版本、校验 SHA-256、只解压到用户级数据目录；取得联网和写入授权后运行 `python3 scripts/install_backend.py`。禁止从镜像或未知附件下载。",
+      "从用户输入提取唯一的 `weixin.qq.com/sph/` HTTPS 链接；运行 `python3 \"$SKILL_DIR/scripts/preflight.py\" --url '<URL>'`。",
+      "直接运行 `python3 \"$SKILL_DIR/scripts/download_online.py\" --url '<URL>' --output-dir '<目录>'`。该脚本固定先调用 `https://sph.litao.workers.dev/`，解析或下载失败后自动调用 `https://wx-dl.qiaomu.ai/`；两者都不逐次询问是否发送分享链接。",
+      "任一 Worker 成功后直接下载并验证；默认保存不同地址的 H.264 与 H.265 两版。脚本返回退出码 `3` 时才进入本地路径，并先检查本机是否已有 `wx_video_download`。",
+      "缺少本地后端时，说明将从 `ltaoo/wx_channels_download` 官方 Release 下载固定版本、校验 SHA-256、只解压到用户级数据目录；取得联网和写入授权后运行 `python3 \"$SKILL_DIR/scripts/install_backend.py\"`。禁止从镜像或未知附件下载。",
       "启动前记录系统 HTTP/HTTPS/SOCKS 代理和相关进程；检测 Shadowrocket、Clash、Surge 等冲突。不要擅自关闭用户的代理应用。",
       "首次运行若要安装根证书或修改系统代理，必须单独说明影响并取得明确同意。保持终端进程运行，确认 API 与代理端口确实监听后再让微信页面刷新。",
-      "通过已注入的微信视频号页面获取 feed；等待视频开始播放后发起下载。优先最高可用清晰度，除非用户另有要求。",
-      "验证输出文件存在、非零、容器可读且包含视频流；报告绝对路径、标题、清晰度和大小。",
+      "通过已注入的微信视频号页面获取 feed；等待视频开始播放后发起下载。默认同时保存可用的 H.264 与 H.265 版本：H.264 标为“高清兼容版”，H.265 标为“省空间版”。如果两路 URL 相同、只有一路可用，或用户明确只要一个版本，则只下载一份。",
+      "验证每个输出文件存在、非零、容器可读且包含视频流；分别报告绝对路径、编码、分辨率、时长和大小。",
       "无论成功、失败、中断，都停止本次启动的后端，并恢复启动前代理快照。恢复后实际检查联网和代理状态。"
     ],
     "gate_ladder": [
       "输入门：链接格式和域名有效。",
-      "信任门：第三方解析、下载上游二进制、根证书、代理变更分别授权。",
+      "信任门：Worker 地址固定且只发送分享链接；下载上游二进制、根证书、代理变更分别授权。",
       "运行门：下载包哈希匹配，API/代理端口监听，微信页面可播放。",
       "输出门：文件可读、有视频流、大小合理。",
       "恢复门：代理恢复到快照，临时进程已停止。"
     ],
     "output_contract": [
-      "成功：返回本地视频绝对路径、文件大小、媒体时长/分辨率（可检测时）、所用路径（在线解析或本地捕获）。",
+      "成功：返回一个或多个本地视频绝对路径、每个文件的编码/大小/媒体时长/分辨率（可检测时）、所用路径（在线解析或本地捕获）。默认双版本时要说明 H.264/H.265 的用途。",
       "失败：返回具体失败阶段、证据和最小下一步；不得只说“微信不允许”。",
       "任何结果：说明代理是否已恢复、是否留下根证书和后端文件，以及如何卸载。"
     ]
   },
   "resources": {
     "references": [
+      "references/dependency-modes.md",
       "references/security.md",
       "references/workflow.md"
     ],
     "scripts": [
+      "scripts/download_online.py",
       "scripts/install_backend.py",
       "scripts/preflight.py",
       "scripts/trigger_eval.py",
@@ -105,6 +111,7 @@
       "evals/trigger_cases.json"
     ],
     "reports": [
+      "reports/install-proof.md",
       "reports/output_quality_scorecard.md",
       "reports/skill-ir.json",
       "reports/trigger-eval.json",
@@ -130,7 +137,7 @@
     "trust": {
       "source_tier": "official-upstream-release-with-pinned-sha256",
       "remote_inline_execution": "forbid",
-      "remote_parser": "opt-in-per-user",
+      "remote_parser": "automatic-fixed-order-with-readme-disclosure",
       "generated_public_claims": "evidence-bound"
     },
     "permissions": {
@@ -149,7 +156,7 @@
   "gates": {
     "governed": [
       "valid WeChat Channels share URL",
-      "separate consent for third-party parser",
+      "fixed Worker order with share-URL-only payload",
       "pinned SHA-256 before backend extraction",
       "separate consent for root certificate and proxy mutation",
       "downloaded media verification",

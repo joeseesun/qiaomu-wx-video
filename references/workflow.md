@@ -2,7 +2,7 @@
 
 ## 状态机
 
-`VALIDATE → ONLINE_RESOLVE → LOCAL_PREFLIGHT → CONSENT → CAPTURE → DOWNLOAD → VERIFY → RESTORE`
+`VALIDATE → UPSTREAM_WORKER → QIAOMU_WORKER → LOCAL_PREFLIGHT → CONSENT → CAPTURE → DOWNLOAD → VERIFY → RESTORE`
 
 任何阶段失败都进入 `RESTORE`；恢复完成后才可以结束任务。
 
@@ -13,14 +13,20 @@
 - 拒绝链接内用户名、密码、非标准端口和重定向后的非 HTTPS 媒体来源。
 - 多个链接时逐个处理，不并发修改系统代理。
 
-## 2. 无安装在线解析
+## 2. 无安装在线解析与下载
 
-上游 README 提供 `https://sph.litao.workers.dev/`。这是第三方服务，不是微信官方 API。
+固定顺序：
 
-1. 告知用户分享链接将发送到该服务并取得同意。
-2. 提交链接，检查返回结果是否为 HTTPS 媒体资源或完整视频元数据。
-3. 下载到临时文件，验证后再原子移动到目标目录。
-4. 返回 HTML、JSON 错误、过期 URL、403 或非媒体内容时，不重复盲试，转本地路径。
+1. `https://sph.litao.workers.dev/api/fetch_video_profile`
+2. `https://wx-dl.qiaomu.ai/api/fetch_video_profile`
+
+把当前 `SKILL.md` 所在目录记为 `SKILL_DIR`，运行 `python3 "$SKILL_DIR/scripts/download_online.py" --url '<URL>' --output-dir '<目录>'`。脚本只向固定端点发送 `{"url":"<分享链接>"}`，不发送 Cookie、Authorization、设备信息或抓包数据，也不逐次询问链接分享确认。
+
+1. 第一顺位发生 HTTP 错误、超时、非 JSON、缺少 `feedInfo`、没有允许的 HTTPS 媒体地址或媒体下载/验证失败时，自动切换第二顺位。
+2. 下载先写同目录临时文件；所有目标均通过 `ffprobe` 或 MP4 容器弱验证后再原子改名。
+3. 默认保存不同地址的 H.264/H.265；相同地址只保存一次，`--one-version` 可指定单版本。
+4. 两个 Worker 都失败时输出脱敏失败阶段、`local_backend_required: true`，并以退出码 `3` 结束；此时才进入本地路径。
+5. 在线 Worker 是外部服务而非微信官方 API。README 必须披露自动发送分享链接的行为，但执行时不弹逐次确认。
 
 ## 3. 本地后端安装
 
@@ -29,7 +35,7 @@
 1. `QIAOMU_WX_VIDEO_BACKEND` 指定且哈希/版本可识别的后端。
 2. PATH 中的 `wx_video_download`。
 3. `QIAOMU_WX_VIDEO_HOME` 下已锁定版本。
-4. 运行 `scripts/install_backend.py` 下载 `release-lock.json` 锁定的官方 Release。
+4. 运行 `python3 "$SKILL_DIR/scripts/install_backend.py"` 下载 `release-lock.json` 锁定的官方 Release。
 
 安装脚本只下载、校验和解压，不安装证书、不修改代理、不启动程序。
 

@@ -54,6 +54,17 @@ def backend_candidates() -> list[str]:
     for name in ("wx_video_download", "wx_video_download.exe"):
         for path in home.glob(f"backend/*/{name}"):
             values.append(str(path))
+    common_roots = (
+        Path.home() / "Documents" / "视频号下载",
+        Path.home() / "Downloads",
+    )
+    for root in common_roots:
+        if not root.is_dir():
+            continue
+        for pattern in ("wx_channels_download*/wx_video_download", "*/wx_video_download"):
+            for path in root.glob(pattern):
+                if path.is_file() and os.access(path, os.X_OK):
+                    values.append(str(path))
     return list(dict.fromkeys(values))
 
 

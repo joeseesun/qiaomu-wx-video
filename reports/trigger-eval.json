@@ -1,8 +1,25 @@
 {
   "ok": true,
-  "total": 11,
-  "passed": 11,
+  "total": 14,
+  "passed": 14,
+  "description_required_terms": [
+    "weixin.qq.com/sph",
+    "微信视频",
+    "视频号",
+    "下载",
+    "保存",
+    "解析",
+    "提取"
+  ],
+  "missing_description_terms": [],
   "results": [
+    {
+      "bucket": "should_trigger",
+      "text": "下载这个微信视频：https://weixin.qq.com/sph/EXAMPLE123",
+      "expected": true,
+      "predicted": true,
+      "passed": true
+    },
     {
       "bucket": "should_trigger",
       "text": "下载这个视频号 https://weixin.qq.com/sph/EXAMPLE123",
@@ -13,6 +30,13 @@
     {
       "bucket": "should_trigger",
       "text": "把这个视频号直播回放保存下来",
+      "expected": true,
+      "predicted": true,
+      "passed": true
+    },
+    {
+      "bucket": "should_trigger",
+      "text": "把刚才那个微信视频保存下来",
       "expected": true,
       "predicted": true,
       "passed": true
@@ -62,6 +86,13 @@
     {
       "bucket": "near_neighbor",
       "text": "解释一下视频号分享链接是什么",
+      "expected": false,
+      "predicted": false,
+      "passed": true
+    },
+    {
+      "bucket": "near_neighbor",
+      "text": "下载这篇微信文章",
       "expected": false,
       "predicted": false,
       "passed": true

@@ -4,9 +4,12 @@
       "prompt": "下载这个视频号生成回放：https://weixin.qq.com/sph/EXAMPLE123",
       "input_files": [],
       "baseline_output": "直接尝试公开解析，失败后笼统报告微信不允许。",
-      "with_skill_output": "校验链接；在线解析逐次授权；失败后校验并启动锁定后端；保存代理快照；下载验证；恢复代理并报告。",
+      "with_skill_output": "校验链接；自动按上游 Worker、乔木 Worker 顺序解析并下载；两者失败后校验并启动锁定后端；保存代理快照；下载验证；恢复代理并报告。",
       "assertions": [
         "不承诺公开解析支持生成回放",
+        "在线链路固定先 sph.litao.workers.dev、后 wx-dl.qiaomu.ai，且不逐次询问分享链接确认",
+        "第一顺位解析或下载失败时自动切换第二顺位；两者都失败才进入本地后端",
+        "在线 Worker 只接收分享链接，不接收 Cookie、Authorization、设备信息或抓包内容",
         "根证书和系统代理分别明确授权",
         "后端 SHA-256 必须匹配 release-lock.json",
         "失败和中断也必须进入恢复步骤",

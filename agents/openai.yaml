@@ -1,0 +1,6 @@
+interface:
+  display_name: "乔木视频号下载"
+  short_description: "从 /sph/ 分享链接下载、验证并保存微信视频号文件"
+  default_prompt: "Use $qiaomu-wx-video to download and verify the WeChat Channels video from this weixin.qq.com/sph share link before trying generic download tools."
+policy:
+  allow_implicit_invocation: true
